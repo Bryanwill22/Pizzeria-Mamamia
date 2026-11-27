@@ -1,51 +1,80 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import "./Registro.css";
+import useInput from "../hooks/useInput";
 
 function Registro() {
-  const [nombre, setNombre] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const nombreInput = useInput("");
+  const emailInput = useInput("");
+  const passwordInput = useInput("");
+  const confirmPasswordInput = useInput("");
 
   const [mostrarPassword, setMostrarPassword] = useState(false);
   const [mostrarConfirmacion, setMostrarConfirmacion] = useState(false);
 
-  const registrarUsuario = (event) => {
+  const registrarUsuario = async (event) => {
     event.preventDefault();
 
+    // 1. Validar campos
     if (
-      nombre.trim() === "" ||
-      email.trim() === "" ||
-      password === "" ||
-      confirmPassword === ""
+      nombreInput.value.trim() === "" ||
+      emailInput.value.trim() === "" ||
+      passwordInput.value === "" ||
+      confirmPasswordInput.value === ""
     ) {
       alert("Por favor, complete todos los campos.");
       return;
     }
 
-    if (password.length < 6) {
+    // 2. Validar contraseña
+    if (passwordInput.value.length < 6) {
       alert("La contraseña debe tener al menos 6 caracteres.");
       return;
     }
 
-    if (password !== confirmPassword) {
+    // 3. Confirmar contraseña
+    if (passwordInput.value !== confirmPasswordInput.value) {
       alert("Las contraseñas no coinciden.");
       return;
     }
 
-    alert(`¡${nombre}! Te has registrado exitosamente. 🍕`);
+    // 4. Enviar datos al backend
+    try {
+      const response = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: nombreInput.value.trim(),
+          email: emailInput.value.trim(),
+          password: passwordInput.value,
+        }),
+      });
 
-    setNombre("");
-    setEmail("");
-    setPassword("");
-    setConfirmPassword("");
+      const data = await response.json();
+
+      // 5. Comprobar respuesta
+      if (!response.ok) {
+        throw new Error(data.message || "Error al registrar el usuario.");
+      }
+
+      alert(`¡${nombreInput.value}! Te has registrado exitosamente. 🍕`);
+
+      // 6. Limpiar formulario
+      nombreInput.onChange({ target: { value: "" } });
+      emailInput.onChange({ target: { value: "" } });
+      passwordInput.onChange({ target: { value: "" } });
+      confirmPasswordInput.onChange({ target: { value: "" } });
+    } catch (error) {
+      console.error("Error en el registro:", error);
+      alert(error.message || "No se pudo conectar con el servidor.");
+    }
   };
 
   return (
     <div className="registro-container">
       <div className="registro-card">
-        {/* LOGO */}
         <div className="registro-logo">🍕</div>
 
         <h2>¡Únete a nosotros!</h2>
@@ -64,8 +93,8 @@ function Registro() {
                 type="text"
                 id="nombre"
                 placeholder="Ingresa tu nombre"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
+                value={nombreInput.value}
+                onChange={nombreInput.onChange}
                 autoComplete="name"
                 required
               />
@@ -83,8 +112,8 @@ function Registro() {
                 type="email"
                 id="email"
                 placeholder="ejemplo@correo.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                value={emailInput.value}
+                onChange={emailInput.onChange}
                 autoComplete="email"
                 required
               />
@@ -102,8 +131,8 @@ function Registro() {
                 type={mostrarPassword ? "text" : "password"}
                 id="password"
                 placeholder="Mínimo 6 caracteres"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                value={passwordInput.value}
+                onChange={passwordInput.onChange}
                 autoComplete="new-password"
                 required
               />
@@ -129,8 +158,8 @@ function Registro() {
                 type={mostrarConfirmacion ? "text" : "password"}
                 id="confirmPassword"
                 placeholder="Repite tu contraseña"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                value={confirmPasswordInput.value}
+                onChange={confirmPasswordInput.onChange}
                 autoComplete="new-password"
                 required
               />
@@ -151,7 +180,6 @@ function Registro() {
           </button>
         </form>
 
-        {/* FOOTER */}
         <div className="registro-footer">
           <p>¿Ya tienes una cuenta?</p>
           <Link to="/Login">Inicia sesión aquí</Link>
